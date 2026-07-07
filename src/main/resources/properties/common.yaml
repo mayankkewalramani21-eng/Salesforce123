@@ -1,0 +1,23 @@
+# Environment-agnostic properties
+api:
+  name: company-sf-sapi
+ 
+https:
+  host: "0.0.0.0"
+  port: "8081"
+  readTimeout: "60000"
+  idleTimeout: "30000"
+
+salesforce:
+  reconnection:
+    attempts: "3"
+    frequency: "3000"
+
+prc-layer:
+  responseTimeout: "300000"
+  reconnection:
+    attempts: "3"
+    frequency: "3000"
+
+lookups:
+  batch-size: "2000"

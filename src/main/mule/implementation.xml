@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:salesforce-composite="http://www.mulesoft.org/schema/mule/salesforce-composite" xmlns:outlook365="http://www.mulesoft.org/schema/mule/outlook365"
+	xmlns:salesforce="http://www.mulesoft.org/schema/mule/salesforce"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/salesforce http://www.mulesoft.org/schema/mule/salesforce/current/mule-salesforce.xsd
+http://www.mulesoft.org/schema/mule/outlook365 http://www.mulesoft.org/schema/mule/outlook365/current/mule-outlook365.xsd
+http://www.mulesoft.org/schema/mule/salesforce-composite http://www.mulesoft.org/schema/mule/salesforce-composite/current/mule-salesforce-composite.xsd">
+	
+	<sub-flow name="query-sf-records-sub-flow" doc:id="36d2c171-246c-4080-879b-fc81ec3d6a61" >
+		<logger level="INFO" doc:name="start-of-query-subflow" doc:id="8525e214-958e-49b3-bcbb-aac230882b8b" message="start of query subflow"/>
+		<ee:transform doc:name="Payload to JAVA" doc:id="799d468a-690f-4d59-8abd-08ce30e3fdee">
+			<ee:message>
+				<ee:set-payload resource="dwl/msg-payload-to-java.dwl" />
+			</ee:message>
+			<ee:variables >
+				<ee:set-variable variableName="duplicates" ><![CDATA[%dw 2.0
+output application/java
+---
+{
+	"DuplicateRuleHeader": {
+		"allowSave": true,
+		"includeRecordDetails": false,
+		"runAsCurrentUser": false
+	}
+}]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<salesforce:query doc:name="Query Records" doc:id="faa7cc78-5315-49c4-83b3-2f3cba1415ea" config-ref="Deprecated_Username_Password_Salesforce_Config" headers="#[vars.duplicates]">
+			<salesforce:salesforce-query><![CDATA[#[payload]]]></salesforce:salesforce-query>
+		</salesforce:query>
+		<ee:transform doc:name="Payload to JSON" doc:id="e2c0a612-73bd-400d-825f-6f5131fb20c5" >
+			<ee:message >
+				<ee:set-payload resource="dwl/msg-payload-to-json.dwl" />
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="end of query records sub flow" doc:id="9980d0bc-987e-4985-ba13-9484b68be0fd" message="end of query records sub flow" />	
+	</sub-flow>
+	<sub-flow name="upsert-sf-records-sub-flow" doc:id="43afb2c6-3bc5-4d16-83ca-1976ecac8766" >
+		<logger level="INFO" doc:name="start of upsert-sf-records-sub-flow" doc:id="01157068-1c11-4020-9c85-938baa3bab5d" message="start of upsert-sf-records-sub-flow" />
+		<ee:transform doc:name="upsert payload java" doc:id="157a67f9-3a96-44be-b710-c83faa12936f">
+					<ee:message>
+				<ee:set-payload resource="dwl/upsert-payload-java.dwl" />
+					</ee:message>
+			<ee:variables >
+				<ee:set-variable variableName="duplicates" ><![CDATA[%dw 2.0
+output application/java
+---
+{
+	"DuplicateRuleHeader": {
+		"allowSave": true,
+		"includeRecordDetails": false,
+		"runAsCurrentUser": false
+	}
+}]]></ee:set-variable>
+			</ee:variables>
+				</ee:transform>
+		<salesforce:upsert doc:name="Upsert" doc:id="69c9d394-1f6a-4091-be31-52028293fb09" config-ref="Deprecated_Username_Password_Salesforce_Config" externalIdFieldName='#[attributes.headers."external-id-field-name" default "Id"]' objectType='#[attributes.headers."object-name"]' headers="#[vars.duplicates]"/>
+		<ee:transform doc:name="Payload to JSON" doc:id="f89ad974-0651-4f17-9f02-6a042daa1c3c" >
+			<ee:message >
+				<ee:set-payload resource="dwl/msg-payload-to-json.dwl" />
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="end of create-sf-records-sub-flow" doc:id="16af028c-9231-4e31-b861-abef95551210" message="end of create-sf-records-sub-flow" />
+	</sub-flow>
+	<sub-flow name="bulk-upsert-sf-records-sub-flow" doc:id="c3e736f6-432b-45ce-8f19-7514fa039706" >
+		<logger level="INFO" doc:name="start of bulk-upsert-sf-records-sub-flow" doc:id="7f0d2d4b-b1e2-40cc-bb17-91b279617023" message="start of bulk-upsert-sf-records-sub-flow" />
+		<flow-ref doc:name="sf-fetch-lookups-sub-flow" doc:id="454003bd-e809-43a5-99ac-0a00e9b28471" name="sf-fetch-lookups-sub-flow"/>
+		<ee:transform doc:name="upsert payload csv" doc:id="44a4c74b-a535-40f8-839e-22580b64a6ea" >
+			<ee:message >
+				<ee:set-payload resource="dwl/upsert-payload-csv.dwl" />
+			</ee:message>
+			<ee:variables >
+				<ee:set-variable variableName="duplicates" ><![CDATA[%dw 2.0
+output application/java
+---
+{
+	"DuplicateRuleHeader": {
+		"allowSave": true,
+		"includeRecordDetails": false,
+		"runAsCurrentUser": false
+	}
+}]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<salesforce:create-job-bulk-api-v2 objectType='#[attributes.headers."object-name"]' operation="upsert" doc:name="Create Records in bulk" doc:id="618e1d91-d2a1-45cf-b1d3-e1789a97cf26" config-ref="Deprecated_Username_Password_Salesforce_Config" externalIdFieldName='#[attributes.headers."external-id-field-name" default "Id"]' headers="#[vars.duplicates]"/>
+		<ee:transform doc:name="Payload to JSON" doc:id="80cce140-5c74-49a8-b464-fbff3a996bfe" >
+			<ee:message >
+				<ee:set-payload resource="dwl/msg-payload-to-json.dwl" />
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="end of create-sf-records-sub-flow" doc:id="63ed8e9b-bd11-47b3-8efc-ef535826db70" message="end of create-sf-records-sub-flow" />
+	</sub-flow>
+	<sub-flow name="sf-fetch-lookups-sub-flow" doc:id="38a03a71-05a7-4e17-8462-577a47dd5422">
+		<logger level="INFO" doc:name="start of sf-fetch-lookups-sub-flow" doc:id="1f329a96-04d1-4b1f-a5d3-60266ad2a020" message="start of sf-fetch-lookups-sub-flow" />
+		<set-variable value="#[%dw 2.0&#10;output application/json&#10;---&#10;//list of all childFieldNames&#10;//using first data due to same set of lookup keys in all objects&#10;(payload[0] filterObject (&#10;    $ is Object&#10;    and !isBlank($.parentFieldName)&#10;) pluck $$) default []]" doc:name="Set Variable allLookups" doc:id="f231dcc5-7f53-4bb5-8fa7-4fe6fbaabbad" variableName="allLookups" />
+		<choice doc:name="Have lookups?" doc:id="fc91ed90-ddca-447f-8d5a-848abc3baac8">
+			<when expression="#[sizeOf(vars.allLookups) &gt; 0]">
+				<foreach doc:name="For each batch of records" doc:id="93905e0e-3941-4695-910e-bb71a9346bbb" batchSize="${lookups.batch-size}">
+					<set-variable value="#[payload]" doc:name="Set Variable currentPayload" doc:id="abe0445a-e477-4010-bb28-548441f8a71b" variableName="currentPayload"/>
+					<foreach doc:name="For each lookup" doc:id="5feefb33-4a65-491a-86ee-b5588cf19a93" collection="#[vars.allLookups]">
+						<choice doc:name="Choice" doc:id="5eab58e1-9a8b-4d70-b2f4-46964cd4526c" >
+							<when expression="#[!isEmpty(vars.currentPayload[vars.allLookups[vars.counter-1]].parentFieldValue filter(!isBlank($)))]">
+								<ee:transform doc:name="query payload" doc:id="e81010ba-0c73-4f6c-ac7f-ca73b6868930">
+					<ee:message>
+								<ee:set-payload ><![CDATA[output application/json
+var data = vars.currentPayload[vars.allLookups[vars.counter-1]]
+var lookupCondition = "$(data[0].parentFieldName) IN ('$(data.parentFieldValue filter(!isBlank($)) joinBy "','")')"
+var queryParameters = {
+	"fields-to-query": "Id, $(data[0].parentFieldName)",
+	"obj-name" : data[0].parentObjectName,
+	"filter-conditions": if(isBlank(data[0].filterConditions)) lookupCondition else "$(data[0].filterConditions) AND $(lookupCondition)"
+}
+---
+"SELECT $(queryParameters.'fields-to-query') FROM $(queryParameters.'obj-name') WHERE $(queryParameters.'filter-conditions')"]]></ee:set-payload>
+					</ee:message>
+					<ee:variables>
+					</ee:variables>
+				</ee:transform>
+						<flow-ref doc:name="query-sf-records-sub-flow" doc:id="cc8b7a10-2546-450d-802b-3501a70860e8" name="query-sf-records-sub-flow" target="sfResponse" />
+						<ee:transform doc:name="update currentPayload" doc:id="68dbd29b-5fdf-401d-89b9-396716aab4d7">
+							<ee:message>
+							</ee:message>
+							<ee:variables>
+								<ee:set-variable variableName="currentPayload"><![CDATA[%dw 2.0
+output application/json
+import leftJoin from dw::core::Arrays
+
+var childFieldName = vars.allLookups[vars.counter-1]
+var parentFieldName = vars.currentPayload[childFieldName][0].parentFieldName
+---
+leftJoin(vars.currentPayload,vars.sfResponse,
+    (item)-> lower(trim(item[childFieldName].parentFieldValue)), //matching condition left
+    (sObject)-> lower(trim(sObject[parentFieldName] default "")) //matching condition right
+) map (
+    $.l update {
+    	//if match found
+        case lookup at ."$(childFieldName)" if(!isBlank($.r.Id))-> $.r.Id
+        //if no match found
+        case lookup at ."$(childFieldName)" if(isBlank($.r.Id))-> lookup.defaultParentId
+    }
+)]]></ee:set-variable>
+							</ee:variables>
+						</ee:transform>
+							</when>
+							<otherwise >
+								<ee:transform doc:name="update currentPayload" doc:id="46e44f45-0dc1-4d8f-9756-5a49c63196dc" >
+									<ee:message />
+									<ee:variables >
+										<ee:set-variable variableName="currentPayload" ><![CDATA[%dw 2.0
+output application/json
+
+var childFieldName = vars.allLookups[vars.counter-1]
+---
+vars.currentPayload update {
+    case lookup at ."$(childFieldName)" -> lookup.defaultParentId
+}
+]]></ee:set-variable>
+									</ee:variables>
+								</ee:transform>
+							</otherwise>
+						</choice>
+			</foreach>
+			<ee:transform doc:name="update mappedData" doc:id="e63e82e0-bdfb-4cdf-97de-71ffb337be24">
+			<ee:message>
+			</ee:message>
+						<ee:variables>
+							<ee:set-variable variableName="mappedData"><![CDATA[%dw 2.0
+output application/json
+---
+(vars.mappedData default []) ++ (vars.currentPayload default [])]]></ee:set-variable>
+						</ee:variables>
+		</ee:transform>
+		</foreach>
+				<set-payload value="#[vars.mappedData]" doc:name="Set Payload" doc:id="a6df322b-91b6-4ea7-995a-b54e33558c9f" />
+				<remove-variable doc:name="Remove Variable mappedData" doc:id="23183af1-2dfd-40b7-b5c5-861fe60220d5" variableName="mappedData" />
+			</when>
+			<otherwise >
+				<logger level="INFO" doc:name="Log no lookups found" doc:id="9e52a9fd-d2a3-44ab-865d-94b0dfa5ef15" message='#["No lookups found."]' category="process-record-sub-flow" />
+			</otherwise>
+		</choice>
+		<logger level="INFO" doc:name="end of sf-process-sub-flow" doc:id="beec8df4-ebaa-4449-b21d-176404e8aeec" message="end of sf-process-sub-flow" />
+	</sub-flow>
+	<sub-flow name="delete-sf-records-sub-flow" doc:id="8fc49e84-fc13-4214-aa04-c0bcdb049f84" >
+		<logger level="INFO" doc:name="start of delete subflow" doc:id="7c366161-67b2-4ad4-ac73-57105164dddf" message="start of delete subflow" />
+		<ee:transform doc:name="Payload to JAVA" doc:id="8c06e066-505b-492c-8843-23b3aebe130d">
+			<ee:message>
+				<ee:set-payload resource="dwl/msg-payload-to-java.dwl" />
+			</ee:message>
+			<ee:variables >
+				<ee:set-variable variableName="duplicates" ><![CDATA[%dw 2.0
+output application/java
+---
+{
+	"DuplicateRuleHeader": {
+		"allowSave": true,
+		"includeRecordDetails": false,
+		"runAsCurrentUser": false
+	}
+}]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<salesforce:delete doc:name="Delete records" doc:id="49b14da6-6196-4ebf-a340-1e57f86e4d94" config-ref="Deprecated_Username_Password_Salesforce_Config" headers="#[vars.duplicates]"/>
+		<ee:transform doc:name="Payload to JSON" doc:id="fd22d8cb-d625-4e30-a37a-70ba83bae7e6" >
+			<ee:message >
+				<ee:set-payload resource="dwl/msg-payload-to-json.dwl" />
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="end of delete records sub flow" doc:id="9026c565-2e87-40aa-90fe-7a7140a5a3d2" message="end of delete records sub flow" />
+	</sub-flow>
+	<sub-flow name="compositerequest-sf-records-sub-flow" doc:id="e2cee5dc-4939-4943-a9ca-0d332f578a44" >
+		<logger level="INFO" doc:name="start of sfcomposite records subflow" doc:id="b45c42a3-7825-4c0c-a540-43871f6b6b4e" message="start of sfcomposite records subflow"/>
+		<ee:transform doc:name="Payload to JAVA" doc:id="76f7d379-63dc-4763-bc15-837ac6eeff6b" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/java
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<salesforce-composite:execute-composite-request doc:name="Execute composite request" doc:id="65a29122-4c8c-4191-bb7d-871327655133" config-ref="Salesforce_Composite_Config">
+			<reconnect-forever />
+		</salesforce-composite:execute-composite-request>
+		<ee:transform doc:name="Payload to JSON" doc:id="5d51c448-5a66-4c36-81af-60ecb7630110" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="end of sfcomposite records sub flow" doc:id="81ab1896-6cb6-47e5-9155-a5c407ab4043" message="end of sfcomposite records sub flow"/>
+	</sub-flow>
+	<sub-flow name="compositebatch-sf-records-sub-flow" doc:id="a8602500-99f2-4ecf-bf33-a14d8d50279c" >
+		<logger level="INFO" doc:name="start of sfcomposite records subflow" doc:id="468fd7e6-e6a7-4db3-ac76-57d7425d75ce" message="start of sfcomposite records subflow" />
+		<ee:transform doc:name="Payload to JAVA" doc:id="67439130-d941-4528-8638-36cc2dab0e76" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/java
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<salesforce-composite:execute-composite-batch doc:name="Execute composite batch" doc:id="c4db4e6a-580d-41cd-99a7-6093c28aa737" config-ref="Salesforce_Composite_Config">
+			<reconnect-forever />
+		</salesforce-composite:execute-composite-batch>
+		<ee:transform doc:name="Payload to JSON" doc:id="971f6090-d803-4cae-8412-e7c309783db4" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="end of sfcomposite records sub flow" doc:id="9d7c869c-f581-4221-a67e-51d1f515dac0" message="end of sfcomposite records sub flow" />
+	</sub-flow>
+	<sub-flow name="compositesobject-sf-records-sub-flow" doc:id="994bc6e9-0a59-4ca8-aaeb-0fcbb183e34d" >
+		<logger level="INFO" doc:name="start of sfcomposite records subflow" doc:id="9681650f-0b51-494d-9772-a01fb0e7eea8" message="start of sfcomposite records subflow" />
+		<ee:transform doc:name="Payload to JAVA" doc:id="ec6d1158-f3ec-46d1-975e-26f3f8bebf6e" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/java
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<salesforce-composite:create-sobject-tree doc:name="Create sobject tree" doc:id="b5985c25-9253-4401-847d-d87be280ab17" config-ref="Salesforce_Composite_Config" type="Account">
+			<reconnect-forever />
+		</salesforce-composite:create-sobject-tree>
+		<ee:transform doc:name="Payload to JSON" doc:id="c945084b-806a-4cdb-a014-67678a14451c" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="end of sfcomposite records sub flow" doc:id="65122148-465a-4cac-b9eb-42443c0478c2" message="end of sfcomposite records sub flow" />
+	</sub-flow>
+
+</mule>

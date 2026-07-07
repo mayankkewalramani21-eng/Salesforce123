@@ -1,0 +1,25 @@
+# Production environment-specific properties
+api:
+  id: "00000003"
+
+salesforce:
+  consumerKey: "3MVG9HB6vm3GZZR9.yireyePddRfXBUZVp0373tvaOaD0SHJxyX5r_PYzzHjT0FBJIgz_prcGRb_0PIACyZeI"
+  username: mulesoft.integration@minlopro.com
+  audienceUrl: https://login.salesforce.com
+  #For Deprecated OAuth UserName Password
+  consumerSecret: "![Vf493xyQLJRFhV+KRbWQhGJoo9FJCqy5OdCua6bCbbLQiEAvjaorslAqVFWIBUUqwCxkm+5/rGFUPFke8pvi1BmqGas5sqAhAFURm19KEgc=]"
+  password: "![LiYT3sxOH+oTuxeGgO2r+w==]"
+  #For JWT OAuth
+  storePassword: ""
+  
+  #For Platform events
+  channel: "/event/Pro_FaxPlatformEvent__e"
+
+prc-layer:
+  host: "prod-pros-srfax-sf-sync-papi-3pivmr.eu0drd.usa-e2.cloudhub.io"
+  port: "443"
+  basepath: "/api"
+  path:
+    event: "/events"
+  clientId: "![svNILI/D7AwirlRdkJDIf/Z3sxDIU9Suf5mxsGq0nGrK42XFc3wO0om9iYylGOaD]"
+  clientSecret: "![W+1aS+7HoCnkxA0Sc8riW0K9L1e4XqZmDS3mgIinbf5g6b27cDSaE7fxNeda4fII]"

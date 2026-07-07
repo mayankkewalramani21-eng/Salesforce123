@@ -1,0 +1,25 @@
+# Development environment-specific properties
+api:
+  id: "00000001"
+
+salesforce:
+  consumerKey: "3MVG9fnmEuvG9uRN2H6yg8UafxzqwiqzXEHWudXjmShj9kpKiPQhu2aUYirxbeuVdvlK8rfnEupg14pXaZp8T"
+  username: yogesh.mulchandanispectusdev@minlopro.com
+  audienceUrl: https://test.salesforce.com
+  #For Deprecated OAuth UserName Password
+  consumerSecret: "![PozWT8CxGWBWPE3GAu1ypCD51cAijizAKU7+tDJsKOjfhOF+I/+7Nje2neoJTw0voBWWurQ7M/7JVToeCdf4uMv1S0MoMShvw1a80rhd76s=]"
+  password: "![xBpX9FG7Xpv/XaBp9IBV/g==]"
+  #For JWT OAuth
+  storePassword: ""
+  
+  #For Platform events
+  channel: "/event/Pro_FaxPlatformEvent__e"
+
+prc-layer:
+  host: "dev-pros-srfax-sf-sync-papi-evz6vc.5sc6y6-1.usa-e2.cloudhub.io"
+  port: "443"
+  basepath: "/api"
+  path:
+    event: "/events"
+  clientId: "![svNILI/D7AwirlRdkJDIf/Z3sxDIU9Suf5mxsGq0nGrK42XFc3wO0om9iYylGOaD]"
+  clientSecret: "![W+1aS+7HoCnkxA0Sc8riW0K9L1e4XqZmDS3mgIinbf5g6b27cDSaE7fxNeda4fII]"
